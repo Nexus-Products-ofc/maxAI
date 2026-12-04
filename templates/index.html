@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>maxAI — Texto para Vídeo Realista</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --card: #12121a;
+            --border: #1e1e2e;
+            --accent: #7c5cff;
+            --accent2: #ff4d8d;
+            --text: #e8e8f0;
+            --muted: #8888a0;
+            --success: #00d68f;
+            --danger: #ff4757;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(124, 92, 255, 0.25), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255, 77, 141, 0.12), transparent);
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 40px 20px 80px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        .logo {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            background: linear-gradient(135deg, #7c5cff 0%, #ff4d8d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tagline {
+            color: var(--muted);
+            font-size: 1.05rem;
+            margin-top: 8px;
+        }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            background: #0d0d14;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 18px;
+            color: var(--text);
+            font-size: 1.05rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.2);
+        }
+        .examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .chip {
+            background: #1a1a28;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .chip:hover {
+            border-color: var(--accent);
+            color: var(--text);
+            background: #22223a;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            margin-top: 24px;
+            padding: 16px 24px;
+            background: linear-gradient(135deg, #7c5cff, #ff4d8d);
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(124, 92, 255, 0.35);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .status {
+            margin-top: 28px;
+            display: none;
+        }
+        .status.show { display: block; }
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.95rem;
+        }
+        .step:last-child { border-bottom: none; }
+        .step .icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        .step.pending .icon { background: #1e1e2e; color: var(--muted); }
+        .step.running .icon { background: rgba(124,92,255,0.2); color: var(--accent); animation: pulse 1s infinite; }
+        .step.done .icon { background: rgba(0,214,143,0.15); color: var(--success); }
+        .step.error .icon { background: rgba(255,71,87,0.15); color: var(--danger); }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        .timeline {
+            margin-top: 20px;
+            background: #0d0d14;
+            border-radius: 12px;
+            padding: 16px;
+            max-height: 220px;
+            overflow-y: auto;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+        .timeline li {
+            padding: 6px 0;
+            border-bottom: 1px solid #1a1a28;
+            list-style: none;
+        }
+        .timeline li::before {
+            content: "▸ ";
+            color: var(--accent);
+        }
+        .result {
+            margin-top: 32px;
+            display: none;
+        }
+        .result.show { display: block; }
+        video {
+            width: 100%;
+            border-radius: 16px;
+            background: #000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .download {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .download:hover { text-decoration: underline; }
+        footer {
+            text-align: center;
+            margin-top: 60px;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .error-box {
+            background: rgba(255,71,87,0.1);
+            border: 1px solid rgba(255,71,87,0.3);
+            color: #ff8a93;
+            padding: 14px 18px;
+            border-radius: 12px;
+            margin-top: 20px;
+            display: none;
+        }
+        .error-box.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">maxAI</div>
+            <p class="tagline">Texto → Linha do Tempo → Imagens → Vídeo realista 24fps</p>
+        </header>
+
+        <div class="card">
+            <label for="prompt">Descreva o vídeo que você quer criar</label>
+            <textarea id="prompt" placeholder="Ex: um carro explodindo em uma rua deserta ao entardecer..."></textarea>
+            
+            <div class="examples">
+                <span class="chip" data-ex="um carro explodindo em uma rua deserta">🚗 Carro explodindo</span>
+                <span class="chip" data-ex="um dragão voando sobre uma cidade medieval em chamas">🐉 Dragão sobre cidade</span>
+                <span class="chip" data-ex="um astronauta caminhando na superfície de Marte">🚀 Astronauta em Marte</span>
+                <span class="chip" data-ex="tempestade com raios sobre o oceano à noite">⚡ Tempestade no oceano</span>
+                <span class="chip" data-ex="um robô gigante lutando contra um monstro em Tóquio">🤖 Robô vs Monstro</span>
+            </div>
+
+            <button class="btn" id="btnGerar">
+                <span id="btnText">Gerar Vídeo com IA</span>
+            </button>
+
+            <div class="error-box" id="errorBox"></div>
+
+            <div class="status" id="status">
+                <div class="step pending" id="step1">
+                    <div class="icon">1</div>
+                    <div>Criando linha do tempo com IA...</div>
+                </div>
+                <div class="step pending" id="step2">
+                    <div class="icon">2</div>
+                    <div>Gerando imagens cinematográficas (Nano Banana / Pollinations)...</div>
+                </div>
+                <div class="step pending" id="step3">
+                    <div class="icon">3</div>
+                    <div>Montando vídeo com interpolação de frames (24fps)...</div>
+                </div>
+            </div>
+
+            <div class="timeline" id="timeline" style="display:none;"></div>
+        </div>
+
+        <div class="result" id="result">
+            <h3 style="margin-bottom:16px;font-weight:600;">Seu vídeo está pronto ✨</h3>
+            <video id="player" controls playsinline></video>
+            <a class="download" id="downloadLink" href="#" download="maxAI_video.mp4">
+                ⬇ Baixar vídeo MP4
+            </a>
+        </div>
+
+        <footer>
+            maxAI — Gerador de vídeos a partir de texto · Feito com ❤️ e IA
+        </footer>
+    </div>
+
+    <script>
+        const promptEl = document.getElementById('prompt');
+        const btn = document.getElementById('btnGerar');
+        const btnText = document.getElementById('btnText');
+        const status = document.getElementById('status');
+        const timelineEl = document.getElementById('timeline');
+        const result = document.getElementById('result');
+        const player = document.getElementById('player');
+        const downloadLink = document.getElementById('downloadLink');
+        const errorBox = document.getElementById('errorBox');
+
+        document.querySelectorAll('.chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                promptEl.value = chip.dataset.ex;
+            });
+        });
+
+        function setStep(id, state) {
+            const el = document.getElementById(id);
+            el.className = 'step ' + state;
+            const icon = el.querySelector('.icon');
+            if (state === 'running') icon.innerHTML = '<div class="spinner"></div>';
+            else if (state === 'done') icon.textContent = '✓';
+            else if (state === 'error') icon.textContent = '✕';
+            else icon.textContent = id.replace('step','');
+        }
+
+        btn.addEventListener('click', async () => {
+            const prompt = promptEl.value.trim();
+            if (prompt.length < 3) {
+                errorBox.textContent = 'Escreva uma descrição com pelo menos 3 caracteres.';
+                errorBox.classList.add('show');
+                return;
+            }
+
+            errorBox.classList.remove('show');
+            result.classList.remove('show');
+            timelineEl.style.display = 'none';
+            status.classList.add('show');
+            btn.disabled = true;
+            btnText.innerHTML = '<div class="spinner"></div> Gerando...';
+
+            setStep('step1', 'running');
+            setStep('step2', 'pending');
+            setStep('step3', 'pending');
+
+            try {
+                // Simula progresso visual enquanto espera
+                const progressTimer = setTimeout(() => setStep('step1', 'done') || setStep('step2', 'running'), 1800);
+                const progressTimer2 = setTimeout(() => setStep('step2', 'done') || setStep('step3', 'running'), 8000);
+
+                const res = await fetch('/gerar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+
+                clearTimeout(progressTimer);
+                clearTimeout(progressTimer2);
+
+                const data = await res.json();
+
+                if (!res.ok || data.erro) {
+                    throw new Error(data.erro || 'Erro desconhecido');
+                }
+
+                setStep('step1', 'done');
+                setStep('step2', 'done');
+                setStep('step3', 'done');
+
+                // Mostra timeline
+                if (data.cenas && data.cenas.length) {
+                    timelineEl.innerHTML = '<strong style="color:#e8e8f0">Linha do tempo gerada:</strong><ul style="margin-top:10px">' +
+                        data.cenas.map(c => `<li>${c}</li>`).join('') + '</ul>';
+                    timelineEl.style.display = 'block';
+                }
+
+                // Mostra vídeo
+                player.src = data.video_url + '?t=' + Date.now();
+                downloadLink.href = data.video_url;
+                result.classList.add('show');
+                result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            } catch (err) {
+                setStep('step1', 'error');
+                setStep('step2', 'error');
+                setStep('step3', 'error');
+                errorBox.textContent = err.message || 'Falha ao gerar o vídeo. Tente novamente.';
+                errorBox.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btnText.textContent = 'Gerar Vídeo com IA';
+            }
+        });
+    </script>
+</body>
+</html>
